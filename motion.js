@@ -117,8 +117,7 @@
   if(!preference.matches&&'IntersectionObserver' in window){
     const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');observer.unobserve(entry.target)}}),{threshold:.15,rootMargin:'0px 0px -10% 0px'});
     document.querySelectorAll('.section-heading').forEach(section=>{splitHeading(section.querySelector('h2'));section.classList.add('motion-ready');observer.observe(section)});
-    const cover=document.querySelector('.cover-button');const coverImage=cover.querySelector('img');const coverViewport=document.createElement('span');coverViewport.className='cover-viewport';coverImage.before(coverViewport);coverViewport.append(coverImage);
-    const groups=['.cover-button','.release-copy','.release-card','.catalog-header','.product','.soboda-copy','.soboda-image','.live-top','.live-heading','.live-bottom'];
+    const groups=['.home-worldwide-cover','.release-copy','.release-card','.catalog-header','.product','.soboda-copy','.soboda-image','.live-top','.live-heading','.live-bottom'];
     document.querySelectorAll(groups.join(',')).forEach(element=>{element.classList.add('motion-reveal');if(element.classList.contains('release-card'))element.style.setProperty('--reveal-delay',`${[...element.parentElement.children].indexOf(element)*45}ms`);observer.observe(element)});
   }
 })();

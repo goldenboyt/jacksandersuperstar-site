@@ -2,15 +2,14 @@
 .hero h1 .title-line>svg{pointer-events:auto;touch-action:none;cursor:grab;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
 .hero-play-object{position:fixed;left:0;top:0;z-index:75;display:block;overflow:visible;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;pointer-events:none;filter:none;will-change:transform}
 .hero-play-object.is-held,.hero-play-piece.is-held{cursor:grabbing}
-.hero-play-piece{position:fixed;z-index:74;display:block;white-space:nowrap;line-height:1;letter-spacing:-.035em;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;color:white;pointer-events:auto;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;will-change:transform;text-shadow:0 1px 2px #0006;transform-origin:center}
+.hero-play-piece{position:fixed;left:0;top:0;z-index:74;display:block;overflow:visible;pointer-events:none;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;will-change:transform;filter:drop-shadow(0 1px 1px #0005)}
+.hero-play-object,.hero-play-piece{transform-origin:0 0}
 #hero-title:focus-visible{outline:2px solid white;outline-offset:4px}
 html:has(dialog[open]) .hero-play-object,html:has(dialog[open]) .hero-play-piece{visibility:hidden;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.hero-play-object,.hero-play-piece{will-change:auto}}
 
-.hero-play-piece sup{font-size:.32em;line-height:0;vertical-align:super}
-
-.hero-play-object text{pointer-events:visiblePainted}
+.hero-play-object text,.hero-play-piece text{pointer-events:visiblePainted}
+.hero-play-piece rect{pointer-events:all}
+html:has(dialog[open]) :is(.hero-play-object,.hero-play-piece) *{pointer-events:none}
 
 .hero-pop-spark{position:fixed;z-index:76;width:11px;height:2px;border-radius:2px;background:#fff;pointer-events:none;will-change:transform,opacity}.hero-pop-spark.is-red{background:#e51e25}
-
-.hero-piece-letter{display:inline-block;overflow:visible;pointer-events:none;transform-origin:center bottom;will-change:transform}
