@@ -129,11 +129,12 @@ export function street(scene){
   snowGeo.setAttribute('position',new T.BufferAttribute(flakes,3));
   const dots=new T.Points(snowGeo,new T.PointsMaterial({color:0xeefaff,transparent:true,opacity:.87,size:.055,depthWrite:false}));
   dots.frustumCulled=false;scene.add(dots);
-  return (dist,dt,speed,aspect)=>{
+  return (dist,dt,speed,aspect,stopped=false)=>{
+    floor.visible=!stopped;
     sky.repeat.x=Math.min(1,aspect*.74);sky.offset.x=(1-sky.repeat.x)/2;
     blocks.forEach((g,i)=>{
       g.position.z=((dist+i*15+113)%135)-113;
-      g.visible=g.position.z>-76&&g.position.z<18;
+      g.visible=!stopped&&g.position.z>-76&&g.position.z<18;
     });
     road.offset.y=dist/10;
     for(let i=0;i<flakes.length;i+=3){
@@ -144,25 +145,6 @@ export function street(scene){
     }
     snowGeo.attributes.position.needsUpdate=true;
   };
-}
-export function customer(parent,side){
-  const p=group(parent,side*5.6,.12,0);
-  shadow(p,0,.06,0,1.9,1.4);
-  const coat=side===1?'#eb243c':'#20746d',face=side===1?'#a35c36':'#f2af7d';
-  for(const i of [-1,1]){
-    tube(p,'#172337',i*.15,.34,0,.136,.53);
-    ball(p,'#452a31',i*.15,.131,.066,.15,.116,.228);
-    line(p,coat,[i*.25,.94,0],[i*.47,.85-i*side*.32,.1],.117);
-    ball(p,'#ffce5b',i*.47,.85-i*side*.32,.12,.13);
-  }
-  tube(p,coat,0,.783,0,.365,.659,.74,12);
-  ball(p,face,0,1.399,0,.345,.363,.341);
-  tube(p,'#ffbd52',0,1.119,0,.336,.162);
-  for(const i of [-1,1])ball(p,'#291b29',i*.119,1.39,.319,.034,.046,.033);
-  ball(p,coat,0,1.645,0,.369,.246,.37);
-  tube(p,'#fff3ce',0,1.547,0,.381,.113);
-  ball(p,'#fff3ce',0,1.925,0,.121);
-  p.rotation.y=-side*.69;return bake(p);
 }
 export function mug(g,gold=false){
   const p=group(g),color=gold?'#ffaa12':'#e71b33';

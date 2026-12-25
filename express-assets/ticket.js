@@ -1,3 +1,4 @@
+import {goal} from './route.js';
 const qr=new Image();
 qr.src='/express-assets/express-qr.png';
 export function createTicket(score,best){
@@ -24,7 +25,7 @@ export function createTicket(score,best){
   c.fillStyle=ink;label(String(score),530,510,242,'SIZEpx Cooper, serif');
   label('CUPS SERVED',530,578,40);
   c.fillRect(122,620,820,3);
-  label('Goal  15     •     Best streak  '+best,530,692,38);
+  label('Goal  '+goal+'     •     Best streak  '+best,530,692,38);
   label('PLAY THE',1210,153,33);label('ROUTE',1210,196,33);
   if(qr.naturalWidth)c.drawImage(qr,1062,243,296,296);
   label('#jacksander',1210,618,40);label('superstar®',1210,664,42,'SIZEpx Arial');

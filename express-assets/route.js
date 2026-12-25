@@ -1,16 +1,13 @@
-// Keep every change to one lane and give the driver time to anticipate it.
-export const lanes=[
-  0,0,-1,-1,0,1,1,0,-1,-1,
-  0,1,1,0,-1,-1,0,1,1,0,
-  1,1,0,-1,0,1,1,0,-1,0,
-  -1,-1,-1,0,1,1,1,0
+// Two servings per pickup. A golden pair collects the next three pairs too.
+const lanes=[
+  [0,0,-1,-1,0,1],
+  [0,1,1,0,-1,-1],
+  [0,-1,0,1,1,0]
 ];
-const firstCup=36,spacing=23,finishStretch=22;
-export const distance=firstCup+(lanes.length-1)*spacing+finishStretch,goal=15;
-export function route(){
-  return lanes.map((lane,i)=>({
-    lane,at:firstCup+i*spacing,side:lane||((i%3===0)?-1:1),
-    golden:[5,14,23,32].includes(i),
-    hazard:i%3===2?(lane===0?(i%2?-1:1):0):null
+export const rounds=lanes.length,blockLength=229,goal=20,stopTime=10;
+export function route(round){
+  return lanes[round].map((lane,i)=>({
+    lane,at:38+i*28,golden:i===2,
+    hazard:i===1||i===4?(lane===0?(i===1?-1:1):0):null
   }));
 }
