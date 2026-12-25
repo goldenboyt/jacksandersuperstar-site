@@ -1,3 +1,4 @@
+import {flavors} from './route.js';
 import * as T from './three.module.min.js';
 import {group,box,ball,tube,line,plane,texture,glow,bake,fir,shadow,star} from './models.js';
 
@@ -127,7 +128,10 @@ export function street(scene){
   for(let i=0;i<flakes.length;i+=3){flakes[i]=random()*31-15.5;flakes[i+1]=random()*14;flakes[i+2]=random()*60-50}
   const snowGeo=new T.BufferGeometry();
   snowGeo.setAttribute('position',new T.BufferAttribute(flakes,3));
-  const dots=new T.Points(snowGeo,new T.PointsMaterial({color:0xeefaff,transparent:true,opacity:.87,size:.055,depthWrite:false}));
+  const flake=texture(32,32,c=>{
+    c.fillStyle='#ffffff';c.beginPath();c.arc(16,16,15,0,2*pi);c.fill();
+  });
+  const dots=new T.Points(snowGeo,new T.PointsMaterial({map:flake,color:0xeefaff,transparent:true,opacity:.87,size:.055,depthWrite:false}));
   dots.frustumCulled=false;scene.add(dots);
   return (dist,dt,speed,aspect,stopped=false)=>{
     floor.visible=!stopped;
@@ -146,14 +150,24 @@ export function street(scene){
     snowGeo.attributes.position.needsUpdate=true;
   };
 }
-export function mug(g,gold=false){
-  const p=group(g),color=gold?'#ffaa12':'#e71b33';
+export function mug(g,flavor){
+  const p=group(g),{color,accent}=flavors[flavor];
   tube(p,color,0,0,0,.402,.776,1.015,24);
   tube(p,'#fff0d6',0,.383,0,.423,.091);
-  tube(p,'#632419',0,.437,0,.377,.024);
+  tube(p,flavor===0?'#ffeabb':'#632419',0,.437,0,.377,.024);
   for(let i=0;i<3;i++)tube(p,'#fff1da',-.145+i*.134,.496,(i%2)*.174-.077,.093,.112);
   for(let j=0;j<9;j++)ball(p,color,.4+Math.sin(j*pi/8)*.25,.21*Math.cos(j*pi/8),0,.066);
-  star(p,0,0,.421,.213);glow(p,gold?'#ffcc00':'#ffd898',0,0,-.39,2.4,2.4,.71);
+  if(flavor===1){
+    for(let i=0;i<10;i++){
+      const stripe=group(p);stripe.rotation.y=i*Math.PI/5;
+      box(stripe,'#fff6da',0,0,.411,.101,.68,.018).rotation.z=-.24;
+    }
+  }else{
+    star(p,0,0,.421,.213);
+    tube(p,accent,0,-.275,0,.41,.073);
+  }
+  if(flavor===3)for(const x of [.16,.24])tube(p,'#bc612c',x,.576,0,.045,.39).rotation.z=-.34;
+  glow(p,accent,0,0,-.39,2.55,2.55,.84);
   return bake(p);
 }
 export function snowman(g){

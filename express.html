@@ -16,7 +16,8 @@
 </head>
 <body>
 <main id="game" data-state="title">
-<canvas id="world" aria-label="Hot Chocolate Express. Collect cups on the road, then tap each person to serve them."></canvas>
+<canvas id="world" aria-label="Hot Chocolate Express. Collect cups on the road, then flick cups toward the neighbors or use the left and right arrow keys."></canvas>
+<canvas id="blend" aria-hidden="true"></canvas>
 <div class="shade"></div>
 <header>
 <a href="/" aria-label="Jack Sander Superstar home"><img src="/assets/brand-logo.png" alt="#jacksandersuperstar®"></a>
@@ -29,17 +30,18 @@
 <section id="splash">
 <h1><img src="/assets/brand-logo.png" alt="#jacksandersuperstar®" width="3284" height="308" fetchpriority="high"><span>Hot Chocolate</span><strong>Express</strong></h1>
 <div class="intro">
-<p>Collect cocoa. Serve <span id="intro-goal">20</span> people in 3 stops.</p>
+<p>8 of each flavor. Serve <span id="intro-goal">20</span> people in 3 stops.</p>
 <button id="play" class="action" disabled><span>Loading…</span><svg viewBox="0 0 24 24"><path d="M5 12H20M13 5L20 12L13 19"/></svg></button>
 </div>
 </section>
 <section id="hud" hidden>
-<div class="counter"><b id="served">0</b> / <span id="target">20</span> served</div>
+<div class="counter"><b id="served">0</b> / <span id="target">20</span> served<span id="points">0 pts</span></div>
 <div id="stop"><span id="round"></span><span id="timer"></span><span id="stock"><i class="cup"></i><b id="cups">0</b> ready</span></div>
 <div id="route"><i></i></div>
+<div id="flavors" aria-label="Flavors collected"></div>
 <div id="window" hidden>
-  <button class="guest" aria-label="Serve the person on the left"><span></span></button>
-  <button class="guest" aria-label="Serve the person on the right"><span></span></button>
+  <div class="guest"></div><div class="guest"></div>
+  <div id="flick">Flick a cup toward a neighbor</div>
 </div>
 <div id="message" aria-live="polite"></div>
 <div id="controls"><button id="left" aria-label="Left lane"><svg viewBox="0 0 24 24"><path d="M14 5L7 12L14 19"/></svg></button><span id="hint">Swipe or tap to steer</span><button id="right" aria-label="Right lane"><svg viewBox="0 0 24 24"><path d="M10 5L17 12L10 19"/></svg></button></div>
