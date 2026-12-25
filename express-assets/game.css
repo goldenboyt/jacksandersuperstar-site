@@ -48,3 +48,4 @@ h2{font-size:min(11vw,8vh,84px);line-height:1}
 #notice{position:absolute;bottom:3%;text-align:center}
 @media (max-aspect-ratio:3/4){h1{top:max(13%,calc(env(safe-area-inset-top) + 52px));font-size:min(11.5vw,6.25vh)}.intro{bottom:max(9%,env(safe-area-inset-bottom))}.action{min-width:200px}}
 @media (max-height:550px) and (orientation:landscape){h1{top:3.5%;font-size:7.7vh}.intro{bottom:5%;gap:6px}.action,.row .action{min-width:144px;height:42px;font-size:16px}.intro p{font-size:13px}header img{width:130px}.tools>*{height:36px;width:36px}.layer{gap:7px;padding-top:18px}#ticket{width:65vh;margin:3px}#controls button{width:48px;height:48px}#hint{display:none}}
+.credit{max-width:92vw;font:12px/1.45 Arial,sans-serif;color:#fffbe1;text-align:center}.credit a{text-decoration:underline}

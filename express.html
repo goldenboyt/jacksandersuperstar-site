@@ -9,6 +9,7 @@
 <meta property="og:title" content="Hot Chocolate Express">
 <meta property="og:image" content="https://jacksandersuperstar.com/express-assets/cocoa.webp">
 <meta property="og:url" content="https://jacksandersuperstar.com/express">
+<link rel="preload" href="/express-assets/model-y.glb" as="fetch" crossorigin>
 <link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/express-assets/game.css">
 <link rel="preload" href="/fonts/cooper-black-italic.woff2" as="font" type="font/woff2" crossorigin>
@@ -38,7 +39,9 @@
 <div id="message" aria-live="polite"></div>
 <div id="controls"><button id="left" aria-label="Left lane"><svg viewBox="0 0 24 24"><path d="M14 5L7 12L14 19"/></svg></button><span id="hint">Swipe or tap to steer</span><button id="right" aria-label="Right lane"><svg viewBox="0 0 24 24"><path d="M10 5L17 12L10 19"/></svg></button></div>
 </section>
-<section class="layer" id="break" hidden><h2>Quick stop</h2><button class="action" id="resume">Resume</button><button class="plain" id="restart">Start over</button><a class="plain" href="/">Exit game</a></section>
+<section class="layer" id="break" hidden><h2>Quick stop</h2><button class="action" id="resume">Resume</button><button class="plain" id="restart">Start over</button><a class="plain" href="/">Exit game</a>
+<small class="credit"><a href="https://sketchfab.com/3d-models/2025-tesla-model-y-619601e7800d418da5922c4fa7833f74" target="_blank" rel="noopener">2025 Tesla Model Y</a> by BloxBloger · <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a><br>Adapted from <a href="https://github.com/aditano/tesla-studio/tree/main/public/models/juniper" target="_blank" rel="noopener">Tesla Studio</a> for House Rules, decorated for the Express.</small>
+</section>
 <section class="layer" id="finish" hidden>
 <h2 id="result"></h2>
 <img id="ticket" alt="">

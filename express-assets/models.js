@@ -1,4 +1,5 @@
 import * as T from './three.module.min.js';
+import {GLTFLoader,mergeGeometries} from './loader.min.js';
 
 const pi=Math.PI, geo=new Map(), mats=new Map();
 export function group(parent,x=0,y=0,z=0){
@@ -90,20 +91,50 @@ export function star(g,x,y,z,r){
   const m=mesh(g,new T.ExtrudeGeometry(s,{depth:r*.17,bevelThickness:r*.07,bevelSize:r*.055,bevelSegments:1}),'!#ffdb68',x,y,z);
   return m;
 }
-export function fir(g,x,y,z,h,festive=false){
+export function fir(g,x,y,z,h){
   const tree=group(g,x,y,z);tree.scale.setScalar(h);
   tube(tree,'#553341',0,.15,0,.05,.3);
   for(let i=0;i<4;i++){
     const base=.12+i*.185,r=.304-i*.049,height=.335-i*.018;
     tube(tree,['#084e42','#136750','#1d775e','#248463'][i],0,base+height/2,0,r,height,0,10);
-    if(!festive)tube(tree,'#dceaff',0,base+height*.63,0,r*.8,height*.79,0,10);
-    if(festive)for(let j=0;j<8;j++){
-      const a=j*pi/4+i*.65,rr=r*.88;
-      ball(tree,['#ed1829','#ffac32','#ba1028','#ffdf73'][(j+i)%4],rr*Math.cos(a),base+.038,rr*Math.sin(a),.035);
+    tube(tree,'#dceaff',0,base+height*.63,0,r*.8,height*.79,0,10);
+  }
+  return tree;
+}
+// Local Y runs along the trunk. Tilt the load until the tapered branches
+// rest on the rack, then transform the light strings with the same matrix.
+function roofTree(g,side,dots){
+  const tree=group(g,side*.47,2.355,-1.43);
+  tree.rotation.x=pi/2+.145;
+  tree.updateMatrix();
+  const pine=['#064536','#156749','#087051','#218159'];
+  const baubles=['#f72730','#ffc93a','#147ddb','#f13e2f','#ffe991'];
+  tube(tree,'#704326',0,1.27,0,.076,2.54,.16);
+  const radius=y=>.498-.168*y;
+  for(let i=0;i<8;i++){
+    const y=.19+i*.285,r=radius(y),h=.69-i*.034;
+    tube(tree,pine[i%3],0,y+h/2,0,r*.91,h,0,12);
+    for(let j=0;j<12;j++){
+      const a=j*pi/6+i*2.4+side*.12;
+      const branch=group(tree,0,y+.23,0);
+      branch.rotation.y=a;
+      const sprig=tube(branch,pine[(j+i)%4],0,-.108,r*.72,r*.28,r*1.02,0,5);
+      const twig=tube(branch,pine[(j+i+1)%4],r*.1,-.08,r*.86,r*.13,r*.72,0,5);
+      twig.rotation.x=1.86;
+      twig.rotation.z=-.6;
+      sprig.rotation.x=2.13;
+      if((j+i)%3===0)ball(branch,baubles[(j+i*3)%5],0,-.19,r*1.08,.044);
     }
   }
-  if(festive){star(tree,0,.973,0,.1);glow(tree,'#ffb22d',0,.97,.01,.45)}
-  return tree;
+  for(let i=0;i<99;i++){
+    const y=.2+i*.023,angle=i*.482+side,r=radius(y)*1.104+.014;
+    const light=new T.Vector3(r*Math.sin(angle),y,r*Math.cos(angle));
+    dots.push(light.applyMatrix4(tree.matrix).toArray());
+  }
+  for(const y of [.8,1.69]){
+    const strap=new T.TorusGeometry(radius(y)*1.04,.014,5,24);
+    mesh(tree,strap,'#601423',0,y,0).rotation.x=pi/2;
+  }
 }
 function gift(g,x,y,z,w,h,c,ribbon){
   const p=group(g,x,y,z);
@@ -112,112 +143,66 @@ function gift(g,x,y,z,w,h,c,ribbon){
   for(const side of [-1,1])ball(p,ribbon,side*w*.105,h*1.1,0,w*.14,w*.064,w*.074).rotation.z=side*.45;
   p.rotation.y=x*.32;
 }
-// Cross sections along the car's longitudinal axis, from tail to nose.
-function shell(g,rings,color,power){
-  const positions=[],indices=[],n=48;
-  const pow=x=>Math.sign(x)*Math.abs(x)**power;
-  rings.forEach(([z,r,low,high,topWidth=1],i)=>{
-    for(let j=0;j<n;j++){
-      const a=j*pi*2/n,f=(pow(Math.sin(a))+1)/2;
-      positions.push(r*pow(Math.cos(a))*(1+(topWidth-1)*f),low+f*(high-low),z);
-      if(i){
-        const b=i*n+j,k=i*n+(j+1)%n;
-        indices.push(b-n,k-n,b,k-n,k,b);
-      }
-    }
+// House Rules uses real-world metres and faces -Z. Batch the static
+// geometry by finish so the 76 parts need only one draw per material.
+async function loadModel(car){
+  const {scene}=await new GLTFLoader().loadAsync('/express-assets/model-y.glb');
+  scene.rotation.y=pi;
+  scene.updateMatrixWorld(true);
+  const sets=new Map();
+  scene.traverse(obj=>{
+    if(!obj.isMesh)return;
+    const mat=obj.material;
+    if(!sets.has(mat))sets.set(mat,[]);
+    const geo=obj.geometry.index?obj.geometry.toNonIndexed():obj.geometry.clone();
+    if(!mat.map)geo.deleteAttribute('uv');
+    sets.get(mat).push(geo.applyMatrix4(obj.matrixWorld));
   });
-  for(let j=1;j<n-1;j++){
-    const end=n*(rings.length-1);indices.push(0,j+1,j,end,end+j,end+j+1);
+  for(const [mat,parts] of sets){
+    const geo=parts.length===1?parts[0]:mergeGeometries(parts);
+    mesh(car,geo,mat,0,0,0);
   }
-  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();
-  mesh(g,geo,color,0,0,0);
 }
-export function makeCar(parent){
-  const car=group(parent),g=group(car),white='#fffefd',black='#0b1323',glass='#20344f',trim='#212837';
+export async function makeCar(parent){
+  const car=group(parent),g=group(car),black='#0b1323';
+  await loadModel(car);
   shadow(g,0,.018,0,4.3,7.4);shadow(g,0,.022,0,3.4,6.7);
-  shell(g,[[-2.29,.78,.39,1.02],[-2.22,.95,.26,1.1],[-1.99,1.04,.23,1.16],[-1.45,1.08,.21,1.18],[-.7,1.035,.21,1.135],[.64,1.03,.21,1.095],[1.39,1.076,.22,1.038],[1.97,1.015,.24,.97],[2.23,.92,.29,.91],[2.31,.72,.36,.839]],white,.41);
-  shell(g,[[-2.21,.77,.19,.39],[-2,.99,.16,.4],[1.91,1,.16,.35],[2.27,.85,.21,.33]],trim,.4);
-  const roof=[[-2.14,.89,1.01,1.13,.91],[-1.71,.945,1.04,1.34,.87],[-1.02,.953,1.07,1.597,.81],[-.46,.955,1.075,1.695,.8],[.11,.95,1.061,1.68,.8],[.53,.945,1.04,1.55,.84],[1.18,.94,1.002,1.042,.99]];
-  shell(g,roof,glass,.56);
   for(const side of [-1,1]){
-    const rail=roof.map(([z,r,lo,hi,f])=>[side*r*f,hi-.049,z]);
-    line(g,'#151d30',[side*.925,1.106,-1.88],[side*.961,1.05,1.03],.025);
-    for(const z of [-1.13,.01,.91]){
-      line(g,'#8998ad',[side*1.027,.94,z],[side*1.046,.495,z-.032],.007);
-    }
-    for(let i=1;i<rail.length;i++)line(g,white,rail[i-1],rail[i],.047);
-    line(g,black,[side*.957,1.11,0],[side*.782,1.64,-.07],.048);
-    line(g,black,[side*.965,1.12,-1.28],[side*.81,1.47,-1.05],.03);
-    for(const z of [-1.43,1.425]){
-      const wheel=group(g,side*1.002,.415,z);wheel.rotation.z=-side*pi/2;
-      for(const [r,y,h,c] of [[.454,-.045,.22,black],[.388,.016,.186,'#10141e'],[.312,.112,.025,'#677182'],[.282,.132,.022,black],[.115,.164,.031,trim]]){
-        tube(wheel,c,0,y,0,r,h,1,32);
-      }
-      for(let j=0;j<10;j++){
-        const a=j*pi/5;box(wheel,'#435063',Math.sin(a)*.19,.155,Math.cos(a)*.19,.062,.04,.215).rotation.y=a+.19;
-      }
-      tube(wheel,'#a9b6ce',0,.187,0,.044,.012);
-    }
-    for(const z of [-.91,.114])box(g,black,side*1.019,.958,z,.04,.031,.22);
-    line(g,trim,[side*.954,1.077,.71],[side*1.145,1.188,.68],.04);
-    ball(g,black,side*1.146,1.19,.69,.158,.085,.125);
-    ball(g,white,side*1.15,1.22,.7,.157,.062,.13);
-    box(g,black,side*.868,.656,2.243,.239,.134,.07).rotation.y=side*.34;
-    box(g,'!#e7faff',side*.862,.684,2.284,.16,.046,.03).rotation.y=side*.34;
-    glow(g,'#b5eaff',side*.862,.68,2.32,.72,.49);
-    line(g,black,[side*.71,.849,2.311],[side*.964,.883,2.142],.053);
-    line(g,'!#ffffff',[side*.71,.86,2.33],[side*.964,.894,2.163],.024);
-    line(g,black,[side*.784,1.018,-2.304],[side*1.013,1.018,-2.035],.078);
-    line(g,'!#ff2034',[side*.765,1.03,-2.331],[side*1.02,1.036,-2.066],.034);
-    glow(g,'#ff1033',side*.78,1.02,-2.34,.88,.44);
-    const pool=glow(g,'#e5f6ff',side*.79,.032,3.95,2.95,6,.5);pool.rotation.x=-pi/2;
+    glow(g,'#b5eaff',side*.742,.64,2.201,.72,.49);
+    glow(g,'#ff1033',side*.66,1.035,-2.202,.88,.44);
+    glow(g,'#e5f6ff',side*.79,.032,3.95,2.95,6,.5).rotation.x=-pi/2;
     glow(g,'#f6253d',side*.71,.029,-2.65,1.5,2.4,.26).rotation.x=-pi/2;
+    for(const z of [-.69,.18])box(g,black,side*.61,1.631,z,.1,.16,.13);
   }
-  box(g,black,0,.844,2.299,1.45,.084,.06);box(g,'!#efffff',0,.856,2.335,1.47,.038,.015);
-  glow(g,'#b8e4ff',0,.85,2.347,2.55,.32,.53);
-  box(g,black,0,.365,2.292,1.45,.144,.05);
-  box(g,black,0,1.023,-2.293,1.603,.139,.067);
-  box(g,'!#ff182c',0,1.069,-2.332,1.56,.029,.015);
-  box(g,trim,0,1.154,-2.091,1.84,.053,.195);
-  const badge=texture(512,96,(ctx,w,h)=>{
-    ctx.fillStyle='#121a23';ctx.fillRect(0,0,w,h);ctx.fillStyle='white';ctx.textAlign='center';ctx.font='600 47px Arial';ctx.fillText('T   E   S   L   A',256,65);
-  });
-  plane(g,new T.MeshBasicMaterial({map:badge}),0,1.007,-2.336,.694,.102).rotation.y=pi;
-  const plate=texture(384,144,(ctx,w,h)=>{
-    ctx.fillStyle='#fff0c8';ctx.fillRect(0,0,w,h);ctx.fillStyle='#a21225';ctx.font='bold 77px Arial';ctx.textAlign='center';ctx.fillText('COCOA',192,102);
-  });
-  plane(g,new T.MeshBasicMaterial({map:plate}),0,.64,-2.305,.483,.181).rotation.y=pi;
-  for(const z of [-.69,.3])box(g,black,0,1.724,z,1.94,.064,.08);
-  box(g,'#483031',0,1.784,-.23,1.97,.09,1.64);
+  glow(g,'#b8e4ff',0,.804,2.36,2.55,.32,.53);
+  for(const z of [-.69,.18])box(g,black,0,1.724,z,1.94,.064,.08);
+  box(g,'#9b1724',0,1.784,-.28,1.99,.09,2.17);
   const dots=[];
-  for(const side of [-1,1]){
-    const x=side*.48;
-    fir(g,x,1.8,-.25,1.48,true);
-    for(let i=0;i<42;i++){
-      const t=i/42,a=t*7.2*pi,r=.414*(1-t)+.108;
-      dots.push([x+r*Math.sin(a),2.02+t*1.04,-.25+r*Math.cos(a)]);
-    }
-  }
+  for(const side of [-1,1])roofTree(g,side,dots);
+  const treeLights=dots.length;
   const colors=['#e32032','#117252','#ffba2d','#aa1233','#e54128'];
   for(const sign of [-1,1])for(let i=0;i<5;i++)
-    gift(g,(i-2)*.39,1.83,-.23+sign*.642,.352,[.31,.23,.44,.29,.39][i],colors[sign===1?i:4-i],i===2?'#e72331':'#ffeb9f');
-  for(const s of [-1,1])gift(g,s*.86,1.82,-.22,.31,.29,'#e12037','#fff4d1');
-  for(let j=0;j<52;j++){
-    const a=j*pi/26;
-    dots.push([.988*Math.sign(Math.cos(a))*Math.abs(Math.cos(a))**.5,1.96+.063*Math.sin(6*a),-.23+.874*Math.sign(Math.sin(a))*Math.abs(Math.sin(a))**.5]);
+    gift(g,(i-2)*.39,1.83,-.28+sign*.916,.342,[.31,.18,.26,.17,.35][i],colors[sign===1?i:4-i],i===2?'#e72331':'#ffeb9f');
+  for(const side of [-1,1])for(let i=0;i<3;i++)
+    gift(g,side*.88,1.82,-.49+i*.41,.284,[.22,.32,.24][i],colors[i+2],'#fff4d1');
+  for(let j=0;j<58;j++){
+    const a=j*pi/29;
+    dots.push([1.01*Math.sign(Math.cos(a))*Math.abs(Math.cos(a))**.36,1.94+.061*Math.sin(6*a),-.28+1.109*Math.sign(Math.sin(a))*Math.abs(Math.sin(a))**.36]);
   }
   bake(g);
   const sparkles=new T.InstancedMesh(new T.SphereGeometry(1,6,4),new T.MeshBasicMaterial({color:0xfffcea}),dots.length);
+  const bulbs=['#fffce1','#fffaff','#77cdff','#fffce1','#ff6058','#fffaff','#6affbb'];
+  dots.forEach((_,i)=>sparkles.setColorAt(i,new T.Color(i<treeLights?bulbs[i%bulbs.length]:'#fffce1')));
   car.add(sparkles);
   const matrix=new T.Matrix4(),vec=new T.Vector3();
-  const flares=Array.from({length:19},(_,i)=>glow(car,'#fff8c5',...dots[i*7],.28));
+  const flares=Array.from({length:42},(_,i)=>glow(car,bulbs[i%bulbs.length],...dots[i*6],.28));
   car.userData.shine=(t,yaw)=>{
     dots.forEach((pt,i)=>{
-      const size=.017+.012*(.5+.5*Math.sin(i*11.5+t*(2+i%4)))**3;
+      const size=.023+.015*(.5+.5*Math.sin(i*11.5+t*(2+i%4)))**3;
       sparkles.setMatrixAt(i,matrix.makeScale(size,size,size).setPosition(...pt));
     });
     sparkles.instanceMatrix.needsUpdate=true;
-    flares.forEach((m,i)=>{m.rotation.y=yaw;m.scale.setScalar(.14+.26*(.5+.5*Math.sin(t*3+i*5))**3);m.position.copy(vec.fromArray(dots[i*7]))});
+    flares.forEach((m,i)=>{m.rotation.y=yaw;m.scale.setScalar(.22+.28*(.5+.5*Math.sin(t*3+i*5))**3);m.position.copy(vec.fromArray(dots[i*6]))});
   };
   return car;
 }

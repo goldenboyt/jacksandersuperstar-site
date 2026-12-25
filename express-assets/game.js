@@ -20,7 +20,14 @@ function sun(c,i,x,y,z){
   const light=new T.DirectionalLight(c,i);light.position.set(x,y,z);scene.add(light)
 }
 sun(0xffe2b0,1.75,-5,8,5);sun(0xa5ccff,1.78,4,5,-4);
-const scenery=street(scene),car=makeCar(scene);
+const scenery=street(scene);
+const car=await makeCar(scene).catch(error=>{
+  $('play').disabled=false;
+  $('play').querySelector('span').textContent='Reload';
+  $('play').onclick=()=>location.reload();
+  document.querySelector('.intro p').textContent='The car didn’t load. Check your connection.';
+  throw error;
+});
 const finish=group(scene,0,0,-700);
 fir(finish,0,0,0,10);star(finish,0,10,0,.82);
 for(let i=0;i<90;i++){
