@@ -64,10 +64,11 @@ export function bake(g){
     const a=geometry.attributes,v=new T.Vector3();
     for(let i=0;i<a.position.count;i++){
       v.fromBufferAttribute(a.position,i).applyMatrix4(M);data.positions.push(v.x,v.y,v.z);
-      if(!mat.map){
+      if(!mat.map||mat.isMeshStandardMaterial){
         v.fromBufferAttribute(a.normal,i).applyNormalMatrix(N);data.normals.push(v.x,v.y,v.z);
         data.colors.push(mat.color.r,mat.color.g,mat.color.b);
-      }else data.uv.push(a.uv.getX(i),a.uv.getY(i));
+      }
+      if(mat.map)data.uv.push(a.uv.getX(i),a.uv.getY(i));
     }
     const idx=geometry.index;
     for(let i=0;i<(idx?.count??a.position.count);i++)data.indices.push(base+(idx?idx.getX(i):i));
@@ -101,11 +102,43 @@ export function fir(g,x,y,z,h){
   }
   return tree;
 }
-// Local Y runs along the trunk. Tilt the load until the tapered branches
-// rest on the rack, then transform the light strings with the same matrix.
+// Centreline measured on the House Rules glass every 10 cm from z=-1.5.
+const crown=[1.49,1.51,1.54,1.56,1.58,1.60,1.61,1.62,1.63,1.64,1.65,1.65,1.65,1.64,1.64,1.62,1.61,1.59,1.56,1.53,1.49,1.45,1.40];
+function roofHeight(x,z){
+  const t=T.MathUtils.clamp((z+1.5)*10,0,crown.length-1.001),i=Math.floor(t);
+  return T.MathUtils.lerp(crown[i],crown[i+1],t-i)-.095*x*x;
+}
+function blanket(g){
+  const nx=44,nz=46,cloth=new T.PlaneGeometry(2,2,nx,nz);
+  const pos=cloth.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const u=pos.getX(i),v=pos.getY(i),side=Math.abs(u);
+    const fold=Math.pow(side,10),wave=Math.sin(13*v+2*u)+.48*Math.sin(26*v-3*u);
+    const z=-.412+v*(.948-.046*side**6)+.017*Math.sin(8*u)*v**4;
+    const x=u*(.838-.07*side**6+.036*v)+.008*wave*fold;
+    const y=roofHeight(x,z)+.03+.005*Math.cos(19*u+8*v)
+        -fold*(.183-.022*wave+.016*Math.sin(5*v));
+    pos.setXYZ(i,x,y,z);
+  }
+  cloth.computeVertexNormals();
+  const wool=texture(512,512,(ctx,w,h)=>{
+    ctx.fillStyle='#c71f32';ctx.fillRect(0,0,w,h);
+    for(let axis=0;axis<2;axis++){
+      ctx.translate(w,0);ctx.rotate(pi/2);
+      for(let n=0;n<512;n+=64){
+        ctx.fillStyle='#4a071740';ctx.fillRect(n+21,0,21,h);
+        ctx.fillStyle='#ffaf7829';ctx.fillRect(n+14,0,3,h);
+      }
+      ctx.fillStyle='#fcce95';ctx.fillRect(13,0,3,h);ctx.fillRect(496,0,3,h);
+    }
+  });
+  mesh(g,cloth,new T.MeshStandardMaterial({map:wool,side:T.DoubleSide,roughness:1}),0,0,0);
+}
+// Local Y runs along the trunk, with the tip resting near the windshield.
 function roofTree(g,side,dots){
-  const tree=group(g,side*.47,2.355,-1.43);
-  tree.rotation.x=pi/2+.145;
+  const tree=group(g,side*.33,1.925,-1.208);
+  tree.scale.set(.718,.704,.745);
+  tree.rotation.x=pi/2+.136;
   tree.updateMatrix();
   const pine=['#064536','#156749','#087051','#218159'];
   const baubles=['#f72730','#ffc93a','#147ddb','#f13e2f','#ffe991'];
@@ -136,12 +169,20 @@ function roofTree(g,side,dots){
     mesh(tree,strap,'#601423',0,y,0).rotation.x=pi/2;
   }
 }
-function gift(g,x,y,z,w,h,c,ribbon){
-  const p=group(g,x,y,z);
+function gift(g,x,z,w,h,c,ribbon,yaw,dots){
+  const p=group(g,x,roofHeight(x,z)+.026,z);
   box(p,c,0,h*.5,0,w,h,w*.84);box(p,c,0,h*.93,0,w*1.045,h*.19,w*.89);
   box(p,ribbon,0,h*.51,0,w*.17,h*1.05,w*.91);box(p,ribbon,0,h*.51,0,w*1.06,h*1.05,w*.16);
   for(const side of [-1,1])ball(p,ribbon,side*w*.105,h*1.1,0,w*.14,w*.064,w*.074).rotation.z=side*.45;
-  p.rotation.y=x*.32;
+  const slope=(roofHeight(x,z+.04)-roofHeight(x,z-.04))/.08;
+  const normal=new T.Vector3(.19*x,1,-slope).normalize();
+  p.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),normal);
+  p.rotateY(yaw);p.updateMatrix();
+  for(let i=0;i<6;i++){
+    const a=i*pi/3;
+    const bulb=new T.Vector3(.57*w*Math.cos(a),h*(.45+.22*Math.sin(2*a)),.51*w*Math.sin(a));
+    dots.push(bulb.applyMatrix4(p.matrix).toArray());
+  }
 }
 // House Rules uses real-world metres and faces -Z. Batch the static
 // geometry by finish so the 76 parts need only one draw per material.
@@ -164,7 +205,7 @@ async function loadModel(car){
   }
 }
 export async function makeCar(parent){
-  const car=group(parent),g=group(car),black='#0b1323';
+  const car=group(parent),g=group(car);
   await loadModel(car);
   shadow(g,0,.018,0,4.3,7.4);shadow(g,0,.022,0,3.4,6.7);
   for(const side of [-1,1]){
@@ -172,23 +213,26 @@ export async function makeCar(parent){
     glow(g,'#ff1033',side*.66,1.035,-2.202,.88,.44);
     glow(g,'#e5f6ff',side*.79,.032,3.95,2.95,6,.5).rotation.x=-pi/2;
     glow(g,'#f6253d',side*.71,.029,-2.65,1.5,2.4,.26).rotation.x=-pi/2;
-    for(const z of [-.69,.18])box(g,black,side*.61,1.631,z,.1,.16,.13);
   }
   glow(g,'#b8e4ff',0,.804,2.36,2.55,.32,.53);
-  for(const z of [-.69,.18])box(g,black,0,1.724,z,1.94,.064,.08);
-  box(g,'#9b1724',0,1.784,-.28,1.99,.09,2.17);
+  blanket(g);
   const dots=[];
   for(const side of [-1,1])roofTree(g,side,dots);
   const treeLights=dots.length;
-  const colors=['#e32032','#117252','#ffba2d','#aa1233','#e54128'];
-  for(const sign of [-1,1])for(let i=0;i<5;i++)
-    gift(g,(i-2)*.39,1.83,-.28+sign*.916,.342,[.31,.18,.26,.17,.35][i],colors[sign===1?i:4-i],i===2?'#e72331':'#ffeb9f');
-  for(const side of [-1,1])for(let i=0;i<3;i++)
-    gift(g,side*.88,1.82,-.49+i*.41,.284,[.22,.32,.24][i],colors[i+2],'#fff4d1');
-  for(let j=0;j<58;j++){
-    const a=j*pi/29;
-    dots.push([1.01*Math.sign(Math.cos(a))*Math.abs(Math.cos(a))**.36,1.94+.061*Math.sin(6*a),-.28+1.109*Math.sign(Math.sin(a))*Math.abs(Math.sin(a))**.36]);
-  }
+  // Stagger the packages across the open patches beside the boughs.
+  const ivory='#ffefbc',red='#df1934',gold='#ffba2d',green='#137e5c';
+  for(const giftData of [
+    [-.501,.079,.217,.179,green,ivory,-.16],
+    [-.476,.349,.266,.224,red,gold,.18],
+    [-.028,.254,.304,.259,gold,red,-.135],
+    [.486,.304,.226,.197,green,ivory,-.2],
+    [.528,.054,.224,.259,red,ivory,.11],
+    [.544,-.194,.178,.134,gold,red,-.15],
+    [-.533,-.218,.218,.197,red,ivory,.21],
+    [.038,-1.164,.29,.221,red,ivory,.065],
+    [-.507,-1.207,.205,.18,gold,red,-.17],
+    [.501,-1.197,.222,.218,green,gold,.22]
+  ])gift(g,...giftData,dots);
   bake(g);
   const sparkles=new T.InstancedMesh(new T.SphereGeometry(1,6,4),new T.MeshBasicMaterial({color:0xfffcea}),dots.length);
   const bulbs=['#fffce1','#fffaff','#77cdff','#fffce1','#ff6058','#fffaff','#6affbb'];
