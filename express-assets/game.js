@@ -138,7 +138,7 @@ function drive(dt){
   transition=Math.min(1,transition+dt/1.25);
   const f=transition*transition*(3-2*transition);
   boost=Math.max(0,boost-dt);slow=Math.max(0,slow-dt);
-  const speed=(boost?15.6:slow?7:12.25)*f;
+  const speed=(boost?19:slow?8.5:15)*f;
   dist+=speed*dt;
   const dx=lane*laneWidth-car.position.x;
   car.position.x+=dx*(1-Math.exp(-dt*10));
