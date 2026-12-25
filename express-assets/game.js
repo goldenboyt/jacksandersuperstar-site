@@ -297,6 +297,10 @@ let contact=null;
 function gesture(e){
   return [e.clientX-contact.x,contact.y-e.clientY,e.timeStamp-contact.time,game.clientHeight];
 }
+// A second finger cancels the current aim instead of releasing a throw.
+game.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch'&&!e.isPrimary){contact=null;service.preview()}
+});
 canvas.addEventListener('pointerdown',e=>{
   if(state()!=='play'||!e.isPrimary||e.button!==0)return;
   canvas.setPointerCapture(e.pointerId);
